@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R185 Trust Income &amp; Tax Reclaim Calculator</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --ink: #1a2733;
+    --muted: #5b6b7a;
+    --line: #dfe4e9;
+    --accent: #0b6e4f;
+    --accent-soft: #e6f2ee;
+    --warn: #b23a2e;
+    --warn-soft: #fbeceb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; font-size: 0.95rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 16px; }
+  label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 0.82rem; margin: 2px 0 8px; }
+  .check { display:flex; align-items:center; gap:8px; font-weight:400; font-size:0.88rem; margin-top:10px; color:var(--muted); cursor:pointer; }
+  .check input { width:auto; }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .money { position: relative; }
+  .money::before {
+    content: "\00a3";
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted);
+  }
+  input[type="number"], select {
+    width: 100%;
+    padding: 11px 12px 11px 24px;
+    font-size: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  select { padding-left: 12px; }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .results { border-color: var(--accent); }
+  .row {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 10px 0; border-bottom: 1px dashed var(--line);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .k { color: var(--muted); }
+  .row .v { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .row.head .k, .row.head .v { color: var(--ink); font-weight: 700; }
+  .headline {
+    margin-top: 16px; padding: 16px; border-radius: 10px;
+    background: var(--accent-soft); border: 1px solid var(--accent);
+  }
+  .headline.owe { background: var(--warn-soft); border-color: var(--warn); }
+  .headline .label { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .headline .amount { font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .headline.owe .amount { color: var(--warn); }
+  .headline:not(.owe) .amount { color: var(--accent); }
+  .headline .note { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+  details { margin-top: 14px; font-size: 0.9rem; }
+  summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details .band-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--line); }
+  .foot { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  .r185note { background:#fff; border:1px dashed var(--accent); border-radius:8px; padding:12px 14px; font-size:0.85rem; margin-top:14px; }
+  .r185note b { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>R185 Trust Income &amp; Tax Reclaim Calculator</h1>
+  <p class="sub">For beneficiaries of a UK discretionary trust reclaiming income tax. Income paid out of a discretionary trust carries a 45% tax credit; this works out the grossed-up figure for your R185 and how much you can reclaim from HMRC.</p>
+
+  <div class="card">
+    <h2>Your figures</h2>
+    <div class="field">
+      <label for="taxYear">Tax year</label>
+      <select id="taxYear">
+        <option value="2025">2025/26</option>
+        <option value="2024">2024/25</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="trustNet">Net amount received from the trust</label>
+      <p class="hint">The cash actually paid to you by the trust during the tax year (after the trust's 45% tax).</p>
+      <div class="money"><input type="number" id="trustNet" min="0" step="0.01" placeholder="0.00"></div>
+    </div>
+    <div class="field">
+      <label for="otherIncome">Other gross income received that tax year</label>
+      <p class="hint">Your other income for the year, gross. Leave at 0 if none.</p>
+      <div class="money"><input type="number" id="otherIncome" min="0" step="0.01" placeholder="0.00"></div>
+      <label class="check"><input type="checkbox" id="otherTaxed"> Tax has already been paid on this income (e.g. via PAYE)</label>
+    </div>
+  </div>
+
+  <div class="card results">
+    <h2>Results</h2>
+
+    <div class="row head"><span class="k">Trust income &mdash; for your R185</span><span class="v"></span></div>
+    <div class="row"><span class="k">Net received from trust</span><span class="v" id="rNet">&pound;0.00</span></div>
+    <div class="row"><span class="k">Grossed-up trust income <small>(&divide; 0.55)</small></span><span class="v" id="rGross">&pound;0.00</span></div>
+    <div class="row"><span class="k">Tax treated as paid in trust <small>(45%)</small></span><span class="v" id="rCredit">&pound;0.00</span></div>
+
+    <div class="row head" style="margin-top:8px"><span class="k">Your tax position for the year</span><span class="v"></span></div>
+    <div class="row"><span class="k">Other gross income</span><span class="v" id="rOther">&pound;0.00</span></div>
+    <div class="row"><span class="k">Total income (other + grossed-up trust)</span><span class="v" id="rTotal">&pound;0.00</span></div>
+    <div class="row"><span class="k">Personal allowance</span><span class="v" id="rPA">&pound;0.00</span></div>
+    <div class="row"><span class="k">Taxable income</span><span class="v" id="rTaxable">&pound;0.00</span></div>
+    <div class="row"><span class="k">Total tax due for the year</span><span class="v" id="rTaxDue">&pound;0.00</span></div>
+    <div class="row"><span class="k">Tax already paid (trust 45% credit)</span><span class="v" id="rPaid">&pound;0.00</span></div>
+    <div class="row" id="rowPaye" style="display:none"><span class="k">Tax already paid on other income (PAYE)</span><span class="v" id="rPaye">&pound;0.00</span></div>
+
+    <div class="headline" id="headline">
+      <div class="label" id="hLabel">Tax you can reclaim from HMRC</div>
+      <div class="amount" id="hAmount">&pound;0.00</div>
+      <div class="note" id="hNote"></div>
+    </div>
+
+    <details>
+      <summary>How the tax was worked out</summary>
+      <div id="bandBreakdown"></div>
+    </details>
+
+    <div class="r185note">
+      <b>On your R185 (Trust Income):</b> enter the <b>grossed-up figure</b> as the income, and the <b>45% tax treated as paid</b> as the tax. The reclaim is what you'd claim back on your Self Assessment return (or form R40 if you don't complete one), because your total income falls below the 45% additional rate.
+    </div>
+    <p class="foot">England, Wales &amp; Northern Ireland rates. Assumes income is non-savings/non-dividend. Where you tick that tax was already paid on your other income, the calculator assumes the correct amount was deducted (i.e. the tax due on that income as your lowest slice), so only the trust income is netted off. This is a guide only, not tax advice &mdash; check figures with HMRC or an accountant.</p>
+  </div>
+</div>
+
+<script>
+  // England/Wales/NI. Figures frozen across these years.
+  const YEARS = {
+    "2025": { pa: 12570, paTaperStart: 100000, basicLimit: 37700, addLimit: 125140, basic: 0.20, higher: 0.40, additional: 0.45 },
+    "2024": { pa: 12570, paTaperStart: 100000, basicLimit: 37700, addLimit: 125140, basic: 0.20, higher: 0.40, additional: 0.45 }
+  };
+  const TRUST_RATE = 0.45;
+
+  const $ = id => document.getElementById(id);
+  const gbp = n => "\u00a3" + (n < 0 ? "-" : "") + Math.abs(n).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function personalAllowance(income, y) {
+    if (income <= y.paTaperStart) return y.pa;
+    const reduction = Math.floor((income - y.paTaperStart) / 2);
+    return Math.max(0, y.pa - reduction);
+  }
+
+  // Tax on total income, returns total and per-band breakdown.
+  // The £125,140 additional-rate threshold is on total income; when PA is fully
+  // tapered (income >= £125,140) PA is 0 so taxable above addLimit is correct.
+  function taxOn(income, y) {
+    const pa = personalAllowance(income, y);
+    const taxable = Math.max(0, income - pa);
+    const t1 = Math.min(taxable, y.basicLimit);
+    const t2 = Math.min(Math.max(taxable - y.basicLimit, 0), Math.max(0, y.addLimit - y.basicLimit));
+    const t3 = Math.max(0, taxable - y.addLimit);
+    const tax = t1 * y.basic + t2 * y.higher + t3 * y.additional;
+    return { pa, taxable, bands: [
+      { name: "Basic rate (20%)", amount: t1, tax: t1 * y.basic },
+      { name: "Higher rate (40%)", amount: t2, tax: t2 * y.higher },
+      { name: "Additional rate (45%)", amount: t3, tax: t3 * y.additional }
+    ], tax };
+  }
+
+  function calc() {
+    const y = YEARS[$("taxYear").value];
+    const net = Math.max(0, parseFloat($("trustNet").value) || 0);
+    const other = Math.max(0, parseFloat($("otherIncome").value) || 0);
+    const otherTaxed = $("otherTaxed").checked;
+
+    const gross = net / (1 - TRUST_RATE);           // grossed-up trust income
+    const credit = gross - net;                       // 45% tax treated as paid
+    const totalIncome = other + gross;
+
+    const res = taxOn(totalIncome, y);
+    const taxDue = res.tax;
+    // If the other income has already been taxed at source, the tax due on it (as the
+    // bottom slice) is treated as already paid, so only the trust income remains to net off.
+    const payeePaid = otherTaxed ? taxOn(other, y).tax : 0;
+    const reclaim = credit + payeePaid - taxDue;      // refund if positive, owe if negative
+
+    $("rNet").innerHTML = gbp(net);
+    $("rGross").innerHTML = gbp(gross);
+    $("rCredit").innerHTML = gbp(credit);
+    $("rOther").innerHTML = gbp(other);
+    $("rTotal").innerHTML = gbp(totalIncome);
+    $("rPA").innerHTML = gbp(res.pa);
+    $("rTaxable").innerHTML = gbp(res.taxable);
+    $("rTaxDue").innerHTML = gbp(taxDue);
+    $("rPaid").innerHTML = gbp(credit);
+    $("rowPaye").style.display = otherTaxed ? "flex" : "none";
+    $("rPaye").innerHTML = gbp(payeePaid);
+
+    const head = $("headline");
+    if (reclaim >= 0) {
+      head.classList.remove("owe");
+      $("hLabel").textContent = "Tax you can reclaim from HMRC";
+      $("hAmount").innerHTML = gbp(reclaim);
+      $("hNote").textContent = credit > 0
+        ? "Your total income is taxed at less than 45%, so you can reclaim the difference."
+        : "Enter the amount received from the trust to see your reclaim.";
+    } else {
+      head.classList.add("owe");
+      $("hLabel").textContent = "Further tax due to HMRC";
+      $("hAmount").innerHTML = gbp(-reclaim);
+      $("hNote").textContent = "Your total income tax bill exceeds the tax already paid, so there is nothing to reclaim.";
+    }
+
+    const bd = $("bandBreakdown");
+    bd.innerHTML =
+      `<div class="band-row"><span>Personal allowance</span><span>${gbp(res.pa)}</span></div>` +
+      res.bands.map(b => `<div class="band-row"><span>${b.name} on ${gbp(b.amount)}</span><span>${gbp(b.tax)}</span></div>`).join("") +
+      `<div class="band-row" style="font-weight:700"><span>Total tax due</span><span>${gbp(taxDue)}</span></div>` +
+      `<div class="band-row" style="font-weight:700"><span>Less tax paid in trust</span><span>${gbp(credit)}</span></div>` +
+      (payeePaid > 0 ? `<div class="band-row" style="font-weight:700"><span>Less tax already paid on other income</span><span>${gbp(payeePaid)}</span></div>` : "") +
+      `<div class="band-row" style="font-weight:700;border-bottom:none"><span>${reclaim >= 0 ? "Reclaimable" : "Owed"}</span><span>${gbp(Math.abs(reclaim))}</span></div>`;
+  }
+
+  ["taxYear", "trustNet", "otherIncome", "otherTaxed"].forEach(id => $(id).addEventListener("input", calc));
+  calc();
+</script>
+</body>
+</html>
